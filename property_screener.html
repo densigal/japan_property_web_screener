@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Property Resale Potential Screener</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f7f9fc;
+        color: #333;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    h1 {
+        text-align: center;
+    }
+    .criteria, .property-info {
+        margin-bottom: 15px;
+        padding: 10px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    label {
+        font-weight: bold;
+        display: block;
+        margin-bottom: 5px;
+    }
+    select, input[type="text"] {
+        width: 100%;
+        padding: 5px;
+        margin-bottom: 5px;
+    }
+    #result {
+        margin-top: 20px;
+        padding: 15px;
+        background: #e6f4ea;
+        border-radius: 8px;
+        font-size: 1.1em;
+        display: none;
+    }
+    button {
+        background: #1976d2;
+        color: #fff;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 1em;
+        margin-top: 5px;
+    }
+    button:hover {
+        background: #125a9e;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 25px;
+    }
+    th, td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: center;
+    }
+    th {
+        background: #f1f3f5;
+        cursor: pointer;
+    }
+    .delete-btn {
+        background: #c62828;
+    }
+    .delete-btn:hover {
+        background: #8e0000;
+    }
+</style>
+</head>
+<body>
+
+<h1>Property Resale Potential Screener</h1>
+<p>Score each property (0–2 scale per criterion).<br>2 = strong, 1 = acceptable, 0 = weak.</p>
+
+<form id="screener">
+    <div class="property-info">
+        <label>Property Name / Address</label>
+        <input type="text" name="propertyName" placeholder="e.g. Green Heights Apt 302" required>
+    </div>
+
+    <div class="criteria">
+        <label>1. Transit: Walk ≤10–12 min to station</label>
+        <select name="transitWalk">
+            <option value="2">2 – Excellent</option>
+            <option value="1">1 – Acceptable</option>
+            <option value="0">0 – Weak</option>
+        </select>
+    </div>
+    <div class="criteria">
+        <label>2. Transit: High-frequency direct access to major hub</label>
+        <select name="transitLine">
+            <option value="2">2 – Direct, ≤60–70 min</option>
+            <option value="1">1 – Transfer needed</option>
+            <option value="0">0 – Low frequency/slow</option>
+        </select>
+    </div>
+    <div class="criteria">
+        <label>3. Hazard Risk</label>
+        <select name="hazard">
+            <option value="2">2 – Low hazard</option>
+            <option value="1">1 – Some risk</option>
+            <option value="0">0 – High risk</option>
+        </select>
+    </div>
+    <div class="criteria">
+        <label>4. Seismic Standard</label>
+        <select name="seismic">
+            <option value="2">2 – Post-2000</option>
+            <option value="1">1 – Post-1981</option>
+            <option value="0">0 – Pre-1981/unknown</option>
+        </select>
+    </div>
+    <div class="criteria">
+        <label>5. Daily-Life Walkability</label>
+        <select name="walkability">
+            <option value="2">2 – All amenities close</option>
+            <option value="1">1 – Some amenities</option>
+            <option value="0">0 – Car-dependent</option>
+        </select>
+    </div>
+    <div class="criteria">
+        <label>6. Condition & Reserves</label>
+        <select name="condition">
+            <option value="2">2 – Healthy reserves</option>
+            <option value="1">1 – Adequate</option>
+            <option value="0">0 – Poor reserves</option>
+        </select>
+    </div>
+    <div class="criteria">
+        <label>7. Land Value Floor</label>
+        <select name="landValue">
+            <option value="2">2 – Strong</option>
+            <option value="1">1 – Moderate</option>
+            <option value="0">0 – Minimal</option>
+        </select>
+    </div>
+    <div class="criteria">
+        <label>8. Local Trend & Liquidity</label>
+        <select name="localTrend">
+            <option value="2">2 – Stable/active market</option>
+            <option value="1">1 – Slight decline</option>
+            <option value="0">0 – Declining/slow</option>
+        </select>
+    </div>
+
+    <button type="button" onclick="saveProperty()">Save Property</button>
+</form>
+
+<div id="result"></div>
+
+<h2>Saved Properties</h2>
+<table id="propertiesTable">
+    <thead>
+        <tr>
+            <th onclick="sortTable(0)">Property</th>
+            <th onclick="sortTable(1)">Score</th>
+            <th onclick="sortTable(2)">Verdict</th>
+            <th>Delete</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+function getProperties() {
+    return JSON.parse(localStorage.getItem('properties') || '[]');
+}
+
+function saveProperties(properties) {
+    localStorage.setItem('properties', JSON.stringify(properties));
+}
+
+function saveProperty() {
+    const form = document.forms['screener'];
+    const name = form.propertyName.value.trim();
+    if (!name) {
+        alert("Please enter a property name.");
+        return;
+    }
+    let total = 0;
+    const criteriaNames = ["transitWalk","transitLine","hazard","seismic","walkability","condition","landValue","localTrend"];
+    criteriaNames.forEach(c => total += parseInt(form[c].value));
+    let verdict = '';
+    if (total >= 12) verdict = 'Strong';
+    else if (total >= 8) verdict = 'Moderate';
+    else verdict = 'Weak';
+
+    const properties = getProperties();
+    properties.push({ name, score: total, verdict });
+    saveProperties(properties);
+
+    form.reset();
+    displayProperties();
+}
+
+function displayProperties() {
+    const properties = getProperties();
+    const tbody = document.querySelector('#propertiesTable tbody');
+    tbody.innerHTML = '';
+    properties.forEach((p, index) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${p.name}</td>
+            <td>${p.score}</td>
+            <td>${p.verdict}</td>
+            <td><button class="delete-btn" onclick="deleteProperty(${index})">Delete</button></td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function deleteProperty(index) {
+    const properties = getProperties();
+    properties.splice(index, 1);
+    saveProperties(properties);
+    displayProperties();
+}
+
+function sortTable(colIndex) {
+    const properties = getProperties();
+    properties.sort((a, b) => {
+        const valA = Object.values(a)[colIndex];
+        const valB = Object.values(b)[colIndex];
+        if (typeof valA === "number" && typeof valB === "number") {
+            return valB - valA; // Descending
+        }
+        return valA.toString().localeCompare(valB.toString());
+    });
+    saveProperties(properties);
+    displayProperties();
+}
+
+// Load on startup
+displayProperties();
+</script>
+
+</body>
+</html>
